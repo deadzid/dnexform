@@ -1,0 +1,92 @@
+{
+  "formCategories": [
+    {
+      "value": "admin",
+      "label": "Admin",
+      "color": "#2563eb",
+      "fontColor": "#fff"
+    },
+    {
+      "value": "hr",
+      "label": "HR",
+      "color": "#22c55e",
+      "fontColor": "#fff"
+    },
+    {
+      "value": "finance",
+      "label": "Finance",
+      "color": "#eab308",
+      "fontColor": "#fff"
+    },
+    {
+      "value": "mis",
+      "label": "MIS",
+      "color": "#a21caf",
+      "fontColor": "#fff"
+    },
+    {
+      "value": "procurement",
+      "label": "Procurement",
+      "color": "#f59e42",
+      "fontColor": "#fff"
+    },
+    {
+      "value": "management",
+      "label": "Management",
+      "color": "#64748b",
+      "fontColor": "#fff"
+    }
+  ],
+  "approverRoles": [
+    {
+      "value": "reviewed",
+      "label": "Reviewed by"
+    },
+    {
+      "value": "concured",
+      "label": "Concured by"
+    },
+    {
+      "value": "approved",
+      "label": "Approved by"
+    },
+    {
+      "value": "checked",
+      "label": "Checked by"
+    }
+  ],
+  "submissionStatuses": [
+    {
+      "value": "draft",
+      "label": "Draft",
+      "color": "#bfbfbf",
+      "fontColor": "#ffffff"
+    },
+    {
+      "value": "submitted",
+      "label": "Submitted",
+      "color": "#f59e42",
+      "fontColor": "#ffffff"
+    },
+    {
+      "value": "approved",
+      "label": "Approved",
+      "color": "#22c55e",
+      "fontColor": "#ffffff"
+    },
+    {
+      "value": "rejected",
+      "label": "Rejected",
+      "color": "#ef4444",
+      "fontColor": "#fff"
+    }
+  ],
+  "tooltips": {
+    "approverStepBlocked": {
+      "message": "Previous step must be approved first.",
+      "usedIn": [
+        "SubmissionReview Approver Step Info Icon"
+      ]
+    }
+  }
+}

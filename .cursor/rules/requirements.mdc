@@ -1,0 +1,108 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+## Roles and Access Control
+
+Define three roles: user, approver, admin using a centralized auth system
+
+Use middleware or context-based auth in Next.js to restrict routes and API access:
+
+- */app/user/*: for general users
+- */app/approver/* for approvers
+- */app/admin/* for admins
+- */app/login/* for login, register and forgot password
+
+Store user roles in a database (users table with a role column) and validate on login/session.
+
+## Form flow
+
+User:
+
+- Form will be a multistep type
+- 0 steps: General info of the forms.
+- 1st step: User information - non fillable section where information will be retrieved from user information. Data stored in json format in schema_user column
+- 2nd step: Non-Financial - user will fill in all fields defined by admin. Data stored in json format in schema_non_financial column
+- 3rd step: Financial - user will be able to select if this form have financial impact. If yes, user will have to fill in financial information. Data stored in json format in schema_financial column
+- 4th step: Documents - User will be able to upload documents and rename the documents name. User can add more documents if required. Data stored in json format in schema_documents column
+- 5th step: Verify information and sign before submission. All filled information will be shown here and user have to accept term and condition of all information is true. After select accept, submit button will be able to click.
+
+
+## Form Design for Admin create form
+
+- Form will be a multistep type
+- 0 steps: General info of the forms. title, category, description, status
+- 1st step: User information - Data stored in json format in schema_user column
+- 2nd step: Non-Financial - Data stored in json format in schema_non_financial column
+- 3rd step: Financial - Data stored in json format in schema_financial column
+- 4th step: Documents - Data stored in json format in schema_documents column
+- 5th step: Approver - Data stored in json format in schema_approver column
+
+
+## Admins can:
+
+- Create forms by category (Admin, HR, Finance, MIS) and form flow
+- Define fields, validations, conditional logic for non-financial fields
+- Define fields, validations, conditional logic for financial fields
+- Define form approver steps
+- Save form schema in a forms table:
+{
+  "id": "uuid",
+  "title": "Form Title",
+  "category": "HR",
+  "schema": {},   // Form.io JSON schema
+  "created_by": "admin_id",
+  "created_at": "timestamp"
+}
+
+## Dashboard by Role
+
+Each role has its own dashboard page:
+
+- *User*: List of assigned/available forms, submission history with status
+- *Approver*: Pending approvals, submitted forms by users, comment actions
+- *Admin*: Form management (create/edit/delete), submission analytics
+
+Use server-side filtering by role and status in form submissions and approval data.
+
+## Categorized Form Listing
+
+Create a menu/list with tabs or filters for categories: 
+
+- Admin
+- HR
+- Finance
+- MIS.
+
+## Approval & Comments Workflow
+
+When a user raise a form:
+
+- User will select available forms
+- User will use fill in non-financial information
+- User will select if financial info required or not
+- If required, user will fill in financial information
+- User will upload required documents
+
+When a user submits a form:
+
+- Save to a submissions table (link to form_id, user_id, submission_data)
+- Set initial status to pending
+
+Approvers can:
+
+- View submitted form data
+- Add comments (saved to submission_comments table):
+- Approve the form by signing
+- Approver can be multiple approver. Admin will define multiple approver
+
+- Comments should be displayed chronologically in the submission detail view, showing name, role, and timestamp.
+
+## Color code for category
+
+  'admin': 'bg-blue-600',
+  'hr': 'bg-green-600',
+  'finance': 'bg-yellow-600',
+  'mis': 'bg-purple-600',
+  'it': 'bg-blue-600',

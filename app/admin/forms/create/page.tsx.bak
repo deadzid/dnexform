@@ -1,0 +1,431 @@
+"use client";
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { 
+  ArrowLeft, 
+  Save, 
+  FileText, 
+  DollarSign, 
+  Upload, 
+  UserCircle,
+  Users
+} from 'lucide-react';
+import { FormBuilder } from '@/components/form-builder/FormBuilder';
+import { FormSchema } from '@/lib/form-builder/types';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { getFieldComponent } from '@/components/form-builder/FieldComponents';
+import { 
+  Card, 
+  CardContent 
+} from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { createEmptyForm } from '@/lib/form-builder/utils';
+
+/**
+ * Form Builder Page
+ * Allows admins to create new forms using our custom form builder
+ */
+export default function CreateFormPage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState('general');
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Form states for each section
+  const [formTitle, setFormTitle] = useState('New Form');
+  const [formDescription, setFormDescription] = useState('');
+  const [formCategory, setFormCategory] = useState('');
+  const [currentPreviewSection, setCurrentPreviewSection] = useState<'non-financial' | 'financial'>('non-financial');
+  
+  // Form schemas for different sections
+  const [nonFinancialForm, setNonFinancialForm] = useState<FormSchema | null>(null);
+  const [financialForm, setFinancialForm] = useState<FormSchema | null>(null);
+  
+  const handleSaveForm = async () => {
+    try {
+      setIsSaving(true);
+      
+      // Prepare the complete form data
+      const completeForm = {
+        title: formTitle,
+        description: formDescription,
+        category: formCategory,
+        schema_user: {}, // User information schema would be defined elsewhere
+        schema_non_financial: nonFinancialForm || createEmptyForm(),
+        schema_financial: financialForm || createEmptyForm(),
+        schema_document: {}, // Document upload schema would be defined elsewhere
+        schema_approver: {}, // Approver schema would be defined elsewhere
+      };
+      
+      // In a real app, you would save the form to your database here
+      console.log('Saving complete form:', completeForm);
+      
+      // Mock API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Redirect to the forms list page
+      router.push('/admin/forms');
+      
+    } catch (error) {
+      console.error('Error saving form:', error);
+      alert('Failed to save form. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  const handleNonFinancialFormChange = (form: FormSchema) => {
+    setNonFinancialForm(form);
+  };
+  
+  const handleFinancialFormChange = (form: FormSchema) => {
+    setFinancialForm(form);
+  };
+  
+  const handlePreviewSection = (section: 'non-financial' | 'financial') => {
+    setCurrentPreviewSection(section);
+    setIsPreviewOpen(true);
+  };
+  
+  return (
+    <div className="container mx-auto py-6">
+      <div className="flex justify-between items-center mb-6">
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mr-2"
+            onClick={() => router.back()}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Create New Form</h1>
+            <p className="text-muted-foreground">
+              Design your form by configuring each section
+            </p>
+          </div>
+        </div>
+        <Button 
+          onClick={handleSaveForm} 
+          disabled={isSaving}
+          className="gap-1"
+        >
+          <Save className="h-4 w-4" />
+          {isSaving ? 'Saving...' : 'Save Form'}
+        </Button>
+      </div>
+      
+      <Tabs defaultValue="general" value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <TabsList className="grid grid-cols-5 w-full">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="user">
+            <UserCircle className="h-4 w-4 mr-2" />
+            User Info
+          </TabsTrigger>
+          <TabsTrigger value="non-financial">
+            <FileText className="h-4 w-4 mr-2" />
+            Non-Financial
+          </TabsTrigger>
+          <TabsTrigger value="financial">
+            <DollarSign className="h-4 w-4 mr-2" />
+            Financial
+          </TabsTrigger>
+          <TabsTrigger value="documents">
+            <Upload className="h-4 w-4 mr-2" />
+            Documents
+          </TabsTrigger>
+        </TabsList>
+        
+        {/* General Form Settings */}
+        <TabsContent value="general">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="form-title">Form Title</Label>
+                  <Input
+                    id="form-title"
+                    placeholder="Enter form title"
+                    value={formTitle}
+                    onChange={(e) => setFormTitle(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="form-description">Description</Label>
+                  <Textarea
+                    id="form-description"
+                    placeholder="Enter form description"
+                    value={formDescription}
+                    onChange={(e) => setFormDescription(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="form-category">Category</Label>
+                  <Select value={formCategory} onValueChange={setFormCategory}>
+                    <SelectTrigger id="form-category">
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="hr">HR</SelectItem>
+                      <SelectItem value="finance">Finance</SelectItem>
+                      <SelectItem value="mis">MIS</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        {/* User Information Section */}
+        <TabsContent value="user">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="p-4 border-2 border-dashed rounded-md">
+                <div className="flex items-center justify-center flex-col p-6">
+                  <Users className="h-8 w-8 text-muted-foreground mb-2" />
+                  <h3 className="text-lg font-medium">User Information</h3>
+                  <p className="text-sm text-muted-foreground text-center max-w-md mt-2">
+                    This section will automatically fetch user information from their profile.
+                    All profile details will be included in the form submission.
+                  </p>
+                </div>
+                
+                <div className="grid gap-4 mt-4">
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">First Name</Label>
+                      <div className="font-medium">John</div>
+                    </div>
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Last Name</Label>
+                      <div className="font-medium">Smith</div>
+                    </div>
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Full Name</Label>
+                      <div className="font-medium">John Smith</div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Email</Label>
+                      <div className="font-medium">john.smith@example.com</div>
+                    </div>
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Alternative Email</Label>
+                      <div className="font-medium">johnsmith@personal.com</div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Company</Label>
+                      <div className="font-medium">Acme Corporation</div>
+                    </div>
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Department</Label>
+                      <div className="font-medium">Finance</div>
+                    </div>
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Unit</Label>
+                      <div className="font-medium">Accounting</div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Designation</Label>
+                      <div className="font-medium">Senior Financial Analyst</div>
+                    </div>
+                    <div className="border rounded-md p-3">
+                      <Label className="text-xs text-muted-foreground">Phone</Label>
+                      <div className="font-medium">+60 12-345-6789</div>
+                    </div>
+                  </div>
+                  
+                  <div className="border rounded-md p-3">
+                    <Label className="text-xs text-muted-foreground">Address</Label>
+                    <div className="font-medium">123 Business Avenue, 50000 Kuala Lumpur, Malaysia</div>
+                  </div>
+                  
+                  <div className="border rounded-md p-4 flex items-center space-x-4">
+                    <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
+                      <UserCircle className="w-10 h-10 text-gray-400" />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-muted-foreground">Profile Photo</Label>
+                      <div className="font-medium">User profile image will be displayed here</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        {/* Non-Financial Section */}
+        <TabsContent value="non-financial">
+          <Card className="border-none shadow-none">
+            <CardContent className="p-0">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-medium">Non-Financial Information</h2>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handlePreviewSection('non-financial')}
+                >
+                  Preview
+                </Button>
+              </div>
+              
+              <FormBuilder
+                onSave={handleNonFinancialFormChange}
+                initialForm={nonFinancialForm || undefined}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        {/* Financial Section */}
+        <TabsContent value="financial">
+          <Card className="border-none shadow-none">
+            <CardContent className="p-0">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-medium">Financial Information</h2>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handlePreviewSection('financial')}
+                >
+                  Preview
+                </Button>
+              </div>
+              
+              <FormBuilder
+                onSave={handleFinancialFormChange}
+                initialForm={financialForm || undefined}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        {/* Documents Section */}
+        <TabsContent value="documents">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="p-4 border-2 border-dashed rounded-md">
+                <div className="flex items-center justify-center flex-col p-6">
+                  <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                  <h3 className="text-lg font-medium">Document Uploads</h3>
+                  <p className="text-sm text-muted-foreground text-center max-w-md mt-2">
+                    This section allows users to upload supporting documents.
+                    They can add multiple files and rename them as needed.
+                  </p>
+                </div>
+                
+                <div className="flex justify-center mt-4">
+                  <Button variant="outline" className="gap-1">
+                    <Upload className="h-4 w-4" />
+                    Configure Document Section
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      
+      {/* Form Preview Dialog */}
+      <PreviewDialog
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        form={currentPreviewSection === 'non-financial' ? nonFinancialForm : financialForm}
+        section={currentPreviewSection}
+      />
+    </div>
+  );
+}
+
+interface PreviewDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  form: FormSchema | null;
+  section: 'non-financial' | 'financial';
+}
+
+function PreviewDialog({ open, onOpenChange, form, section }: PreviewDialogProps) {
+  const [formData, setFormData] = useState<Record<string, any>>({});
+  
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log('Form data:', formData);
+    alert('Form submitted successfully!');
+    onOpenChange(false);
+  };
+  
+  const handleFieldChange = (key: string, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+  
+  if (!form) return null;
+  
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>{section === 'non-financial' ? 'Non-Financial Section Preview' : 'Financial Section Preview'}</DialogTitle>
+          <DialogDescription>
+            {form.description || 'Preview how this section will appear to users'}
+          </DialogDescription>
+        </DialogHeader>
+        
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+          {form.fields?.map(field => {
+            const FieldComponent = getFieldComponent(field.type);
+            return (
+              <FieldComponent
+                key={field.id}
+                field={field}
+                value={formData[field.key]}
+                onChange={(value) => handleFieldChange(field.key, value)}
+              />
+            );
+          })}
+          
+          <div className="flex justify-end pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="mr-2"
+              onClick={() => onOpenChange(false)}
+            >
+              Close Preview
+            </Button>
+            <Button type="submit">
+              {form.settings?.submitButtonText || 'Submit'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+} 
+} 

@@ -1,0 +1,8 @@
+[
+  { "trigger_type": "trigger_formsubmit", "description": "On form submission" },
+  { "trigger_type": "trigger_formupdate", "description": "On form update" },
+  { "trigger_type": "trigger_formdelete", "description": "On form deletion" },
+  { "trigger_type": "trigger_approved", "description": "On approval" },
+  { "trigger_type": "trigger_rejected", "description": "On rejection" },
+  { "trigger_type": "trigger_comment", "description": "On submission comment" }
+] 

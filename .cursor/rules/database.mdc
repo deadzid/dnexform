@@ -1,0 +1,210 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+## Supabase Integration
+
+Store all sensitive Supabase credentials in .env.local:
+
+# .env.local
+- NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+- NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+- SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # for server-side/admin tasks
+
+## Schema
+
+- *dnexforms*: the system schema
+- RLS is disabled for all tables
+
+## Supabase Client Initialization
+
+Use a reusable Supabase client in lib/supabaseClient.ts:
+
+// lib/supabaseClient.ts
+import { createBrowserClient } from '@supabase/ssr'
+
+export const supabase = createBrowserClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
+
+For server-side admin actions (e.g., approvals or creating forms), use:
+
+// lib/supabaseAdmin.ts
+import { createClient } from '@supabase/supabase-js'
+
+export const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+## Supabase Custom Auth Rules (No Supabase Auth)
+
+Create a users table to manage authentication and roles
+
+## Password Hashing Rules
+
+- Never store plaintext passwords.
+- Use a secure hashing function with a salt (bcrypt) on the backend.
+- Password hash must be calculated before storing in Supabase, either:
+- On the Next.js API route
+
+## Login Flow (Manual Auth)
+
+- User submits email & password
+- Server queries users table for email
+- Re-hash input password with retrieved salt
+- Compare with stored password_hash
+- If matched, issue a session token (JWT or Supabase session row — your choice)
+
+## Session Management (Optional)
+
+Use a sessions table to manage login sessions manually
+
+On login:
+
+- Generate random secure token (e.g., UUID or JWT)
+- Store it in sessions table
+- Return token to frontend, store in cookie or localStorage
+
+## Supabase tables
+
+# Each table includes:
+
+- A UUID primary key
+- embedded_vector column (for AI search or embedding)
+- created_at and updated_at timestamps
+- Other fields specific to your use case
+
+# users Table
+
++----------------+-------------+-----------------------------+
+| Field          | Type        | Description                 |
++----------------+-------------+-----------------------------+
+| id             | UUID (PK)   | Unique user ID              |
+| email          | TEXT        | Unique email                |
+| password_hash  | TEXT        | Hashed password             |
+| salt           | TEXT        | Salt used in hashing        |
+| role           | TEXT        | 'user', 'approver', 'admin' |
+| embedded_vector| VECTOR      | For semantic search (e.g.,  |
+|                |             | name, role context)         |
+| created_at     | TIMESTAMP   | Creation time               |
+| updated_at     | TIMESTAMP   | Last updated                |
++----------------+-------------+-----------------------------+
+
+# forms Table
+
++-----------------------+-------------+------------------------------------------+
+| Field                 | Type        | Description                              |
++-----------------------+-------------+------------------------------------------+
+| id                    | UUID (PK)   | Unique form ID                           |
+| title                 | TEXT        | Form title                               |
+| description           | TEXT        | Brief description of the form            |
+| category              | TEXT        | Admin, HR, Finance, MIS                  |
+| schema_user           | JSONB       | Fields to be filled by the user          |
+| schema_non_financial  | JSONB       | Non-financial data structure             |
+| schema_financial      | JSONB       | Financial data structure                 |
+| schema_document       | JSONB       | Document upload fields                   |
+| schema_approver       | JSONB       | Approver-only fields                     |
+| created_by            | UUID (FK)   | Reference to user/admin who created it   |
+| embedded_vector       | VECTOR      | Vector of form metadata                  |
+| created_at            | TIMESTAMP   | Time created                             |
+| updated_at            | TIMESTAMP   | Last updated                             |
++-----------------------+-------------+------------------------------------------+
+
+# forms_submissions Table
+
++-----------------------+-------------+------------------------------------------+
+| Field                 | Type        | Description                              |
++-----------------------+-------------+------------------------------------------+
+| id                    | UUID (PK)   | Submission ID                            |
+| form_id               | UUID (FK)   | Reference to form                        |
+| user_id               | UUID (FK)   | Who submitted                            |
+| data_user             | JSONB       | Values from schema_user                  |
+| data_non_financial    | JSONB       | Values from schema_non_financial         |
+| data_financial        | JSONB       | Values from schema_financial             |
+| data_document         | JSONB       | Values from schema_document              |
+| data_approver         | JSONB       | Input/validation by approver             |
+| status                | TEXT        | pending, approved, rejected              |
+| embedded_vector       | VECTOR      | Vector of complete submission summary    |
+| created_at            | TIMESTAMP   | Submission time                          |
+| updated_at            | TIMESTAMP   | Status or data update time               |
++-----------------------+-------------+------------------------------------------+
+
+
+# forms_submission_comments Table
+
++----------------+-------------+----------------------------------+
+| Field          | Type        | Description                      |
++----------------+-------------+----------------------------------+
+| id             | UUID (PK)   | Unique comment ID                |
+| submission_id  | UUID (FK)   | Linked submission                |
+| user_id        | UUID (FK)   | Commented by (usually approver)  |
+| comment        | TEXT        | The comment text                 |
+| embedded_vector| VECTOR      | Vector representation of comment |
+| created_at     | TIMESTAMP   | Comment time                     |
++----------------+-------------+----------------------------------+
+
+# users_sessions Table
+
++----------------+-------------+----------------------------------+
+| Field          | Type        | Description                      |
++----------------+-------------+----------------------------------+
+| token          | TEXT (PK)   | Session token                    |
+| user_id        | UUID (FK)   | Linked user                      |
+| expires_at     | TIMESTAMP   | Expiration time                  |
+| embedded_vector| VECTOR      | Vector for session context (opt) |
+| created_at     | TIMESTAMP   | Login time                       |
++----------------+-------------+----------------------------------+
+
+# users_profiles Table
+
++----------------+-------------+--------------------------------------+
+| Field          | Type        | Description                          |
++----------------+-------------+--------------------------------------+
+| id             | UUID (PK)   | Profile ID                           |
+| user_id        | UUID (FK)   | Linked to users.id                   |
+| first_name     | TEXT        | First name                           |
+| last_name      | TEXT        | Last name                            |
+| full_name      | TEXT        | Computed or stored full name         |
+| company        | TEXT        | Company name                         |
+| department     | TEXT        | Department name                      |
+| unit           | TEXT        | Unit or division                     |
+| designation    | TEXT        | Job title or role                    |
+| phone          | TEXT        | Contact number                       |
+| email_alt      | TEXT        | Alternative email                    |
+| address        | TEXT        | Address (optional)                   |
+| photo_image    | TEXT        | URL or base64 of photo image         |
+| embedded_vector| VECTOR      | Vector embedding of profile metadata |
+| created_at     | TIMESTAMP   | Profile creation time                |
+| updated_at     | TIMESTAMP   | Last updated                         |
++----------------+-------------+--------------------------------------+
+
+# forms_approval Table
+
++-------------------------+--------------+-------------------------------------------------------------+
+| Column Name             | Data Type    | Description                                                 |
++-------------------------+--------------+-------------------------------------------------------------+
+| id                      | UUID (PK)    | Unique ID for the approval record                           |
+| form_id                 | UUID (FK)    | Reference to dnexforms.forms.id                             |
+| submission_id           | UUID (FK)    | Reference to dnexforms.submissions.id                       |
+| approval_stage          | TEXT         | Stage: draft, hod_review, admin_review, final               |
+| approval_status         | TEXT         | Status: pending, approved, rejected                         |
+| form_data_snapshot      | JSONB        | Snapshot of form data at time of approval                   |
+| approver_id             | UUID (FK)    | Reference to dnexforms.users.id                             |
+| approver_name           | TEXT         | Full name of the approver                                   |
+| approver_role           | TEXT         | Role of the approver (admin, hod, etc.)                     |
+| pre_approval_comments   | TEXT         | Comments before decision (e.g. clarification, suggestion)   |
+| signature               | TEXT         | Digital signature or cryptographic approval hash            |
+| approver_key            | TEXT         | Public key, HMAC secret reference, or verifier hash         |
+| remarks                 | TEXT         | Final decision justification or rejection note              |
+| embedded_vector         | VECTOR       | Optional vector embedding of approval metadata              |
+| approved_at             | TIMESTAMP    | Time when approval action was taken                         |
+| created_at              | TIMESTAMP    | When this record was created                                |
+| updated_at              | TIMESTAMP    | When this record was last updated                           |
++-------------------------+--------------+-------------------------------------------------------------+
+
+
+
+
